@@ -24,6 +24,8 @@
 .day-toggle:hover{background:#dbeafe}
 .day-toggle-icon{font-size:14px;line-height:1;color:#1e40af;font-weight:700;display:block}
 .day-toggle-text{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:1px;font-size:11px;font-weight:800;display:block;color:#1e40af}
+.day-name-short{display:none}
+.day-date{display:block;font-size:9px;font-weight:700;color:#3b5bab;letter-spacing:0}
 .day.collapsed{min-width:52px;width:52px}
 .day.collapsed .day-toggle{min-height:56px;gap:4px}
 .collapsed-cell{background:#f8fafc;text-align:left;padding:10px 14px}
@@ -120,3 +122,72 @@ footer{margin-top:26px;color:#64748b;font-size:12px}
 .inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.inline-form > div{display:grid;gap:6px}
 .stack{display:flex;flex-direction:column;gap:14px}
 @media(max-width:650px){.shell{padding:14px}.top{align-items:flex-start;flex-direction:column}.brand h1{font-size:17px}.status{font-size:10px}.intro{padding:18px;display:block}.intro h2{font-size:21px}.week{margin-top:14px}.toolbar{align-items:flex-start}.dialog{padding:20px}.actions{flex-direction:column}.actions .danger{margin-right:0}}
+
+/* ---------- Mobile / narrow screens ---------- */
+@media (max-width: 760px) {
+  .shell{padding:10px}
+  .top{gap:10px}
+  .brand h1{font-size:16px;line-height:1.25}
+  .brand p{font-size:12px}
+  .mark{width:38px;height:38px;border-radius:11px;font-size:12px}
+  .intro{padding:14px;border-radius:14px;margin:14px 0 10px}
+  .intro h2{font-size:18px}
+  .intro p{font-size:12px}
+  .class-picker{padding:10px;gap:8px;border-radius:12px;margin:10px 0}
+  .picker-row{gap:6px}
+  .picker-label{min-width:0;font-size:10px;letter-spacing:.3px}
+  .picker-buttons{gap:5px}
+  .pick-btn{padding:7px 9px;font-size:12px;min-width:32px;border-radius:8px}
+  .selected-badge{font-size:11px;padding:6px 9px;line-height:1.35}
+  .toolbar{margin:10px 0;gap:6px}
+  .toolbar p{font-size:11px;margin:0}
+
+  .tableWrap{border-radius:10px}
+  .schedule-table{min-width:0;width:100%;font-size:11px}
+  .schedule-table .class-col{min-width:0}
+  table{width:100%}
+  th,td{padding:3px;min-width:0}
+  thead th{height:32px;min-width:0;font-size:10px}
+  thead th.corner{min-width:38px;width:38px}
+  thead th.lesson-head{left:38px;min-width:58px;width:58px}
+  .profile-head-row{display:none}
+
+  .day{min-width:38px;width:38px;padding:2px 0;border-right:1px solid #9fb2d9}
+  .day-toggle{min-height:0;gap:2px;padding:3px 0}
+  .day-toggle:hover{background:transparent}
+  .day-toggle-icon{font-size:9px}
+  .day-toggle-text{writing-mode:horizontal-tb;transform:none;letter-spacing:0;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
+  .day-name-full{display:none}
+  .day-name-short{display:inline;font-size:12px;font-weight:800}
+  .day-date{font-size:9px;font-weight:600;color:#475569}
+  .day.collapsed{min-width:38px;width:38px}
+  .day.collapsed .day-toggle{min-height:0}
+
+  .lessonNo{left:38px;min-width:58px;width:58px;padding:3px 2px;border-right:1px solid #c9d5e8}
+  .lessonNo-wrap{gap:0}
+  .lessonNo-title{font-size:11px;gap:2px}
+  .lessonNo-time{font-size:9px;letter-spacing:-.2px}
+  .lessonNo-break{display:none}
+  .shift2-tag{font-size:8px;padding:0 3px}
+
+  .cell{min-height:42px;padding:4px 3px;gap:1px;border-radius:6px}
+  .cell b{font-size:11px;line-height:1.15;word-break:break-word}
+  .cell small{font-size:9px;line-height:1.15}
+  .cell.empty{min-height:26px}
+  .common-badge,.profile-tag{font-size:8px;padding:1px 5px}
+  .split-cell{grid-template-columns:1fr !important;gap:3px}
+  .cell.split-part{min-height:32px;padding:3px}
+  .split-summary-cell{padding:3px;min-height:0}
+  .split-part-open{padding:3px 18px 3px 3px}
+  .split-subject{font-size:10px}
+  .collapsed-cell{padding:5px 7px}
+  .collapsed-open{font-size:10px;padding:6px 8px;border-radius:8px}
+  .collapsed-day-row th,.collapsed-day-row td{height:auto}
+  .schedule-table tbody tr.day-start > th,.schedule-table tbody tr.day-start > td{border-top:2px solid #7f95bf}
+
+  .dialog{width:100%;padding:16px;border-radius:14px}
+  .dialog h2{font-size:15px}
+  .split-editor{grid-template-columns:1fr;gap:8px}
+  .actions{gap:8px}
+  footer{font-size:11px;flex-direction:column;gap:4px;align-items:flex-start}
+}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ScheduleData } from "@/lib/schedule";
 
 const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"] as const;
+const WEEKDAY_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт"] as const;
 
 const BELL_SCHEDULE = [
   { n: 1, time: "08:30 – 09:10", breakMin: 10 },
@@ -470,7 +471,11 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                     <th className="day sticky collapsed">
                       <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Развернуть день">
                         <span className="day-toggle-icon" aria-hidden="true">▶</span>
-                        <span className="day-toggle-text">{day}{dateStr ? ` · ${dateStr}` : ""}</span>
+                        <span className="day-toggle-text">
+                          <span className="day-name-full">{day}</span>
+                          <span className="day-name-short">{WEEKDAY_SHORT[dayIdx]}</span>
+                          {dateStr ? <span className="day-date">{dateStr}</span> : null}
+                        </span>
                       </button>
                     </th>
                     <td colSpan={2} className="collapsed-cell">
@@ -490,7 +495,11 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                     <th className="day sticky" rowSpan={lessonNumbers.length}>
                       <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
                         <span className="day-toggle-icon" aria-hidden="true">▼</span>
-                        <span className="day-toggle-text">{day}{dateStr ? ` · ${dateStr}` : ""}</span>
+                        <span className="day-toggle-text">
+                          <span className="day-name-full">{day}</span>
+                          <span className="day-name-short">{WEEKDAY_SHORT[dayIdx]}</span>
+                          {dateStr ? <span className="day-date">{dateStr}</span> : null}
+                        </span>
                       </button>
                     </th>
                   )}
