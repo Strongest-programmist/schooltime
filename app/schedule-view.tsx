@@ -381,7 +381,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
       <>
         {isCommonFallback && <span className="common-badge">Общий</span>}
         <b>{v.subject || "—"}</b>
-        {v.teacher ? <small>{v.teacher}</small> : null}
         {v.room ? <small>Каб. {v.room}</small> : null}
       </>
     );
@@ -539,7 +538,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                           <div className="cell view filled common-full">
                             <span className="common-badge">Общий для всех профилей</span>
                             <b>{common.subject || "—"}</b>
-                            {common.teacher ? <small>{common.teacher}</small> : null}
                             {common.room ? <small>Каб. {common.room}</small> : null}
                           </div>
                         );
@@ -588,7 +586,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                               {common ? (
                                 <>
                                   <b>{common.subject || "—"}</b>
-                                  {common.teacher ? <small>{common.teacher}</small> : null}
                                   {common.room ? <small>Каб. {common.room}</small> : null}
                                 </>
                               ) : <span className="muted">+</span>}
@@ -608,7 +605,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                             <>
                               {isCommonFallback && <span className="common-badge">Общий урок</span>}
                               <b>{v.subject || "—"}</b>
-                              {v.teacher ? <small>{v.teacher}</small> : null}
                               {v.room ? <small>Каб. {v.room}</small> : null}
                             </>
                           ) : <span className="muted">—</span>}
