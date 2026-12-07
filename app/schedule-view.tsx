@@ -24,14 +24,16 @@ const BELL_BY_LESSON: Record<number, { time: string; breakMin: number; shift2?: 
   BELL_SCHEDULE.map((b) => [b.n, b])
 );
 
-function getWeekDates(): string[] {
-  const now = new Date();
-  const day = now.getDay(); // 0=Sun ... 6=Sat
-  const diffToMon = day === 0 ? -6 : 1 - day;
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+function getWeekDates(baseDate = new Date()): string[] {
+  const day = baseDate.getDay(); // 0=Sun ... 6=Sat
+  // On Saturday (6) and Sunday (0), show the upcoming school week's Monday–Friday
+  const diffToMon = day === 6 ? 2 : day === 0 ? 1 : 1 - day;
+  const monday = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + diffToMon);
   return Array.from({ length: 5 }, (_, i) => {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-    return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    return `${dd}.${mm}`;
   });
 }
 
@@ -267,7 +269,13 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
   const parallel = selectedClassName.match(/^\d+/)?.[0] || grade || "5";
   const subjectOptions = data.subjectsByGrade[parallel] || [];
   const lessonNumbers = Array.from({ length: Math.max(data.settings.lessonsPerDay || 12, 12) }, (_, i) => i + 1);
-  const weekDates = useMemo(() => getWeekDates(), []);
+  const [weekDates, setWeekDates] = useState<string[]>(() => getWeekDates());
+  useEffect(() => {
+    const updateDates = () => setWeekDates(getWeekDates());
+    updateDates();
+    const timer = setInterval(updateDates, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const activeProfileName = activeProfileId ? (profiles.find((p) => p.id === activeProfileId)?.name || "Профиль") : "Общий";
   const showSplitProfiles = !editable && activeProfileId === "" && profiles.length > 0;
 
