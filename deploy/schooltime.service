@@ -1,0 +1,16 @@
+[Unit]
+Description=SchoolTime Next.js application
+After=network.target
+
+[Service]
+Type=simple
+User=schooltime
+WorkingDirectory=/opt/schooltime
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/schooltime/.env
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model School {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  classes   SchoolClass[]
+  subjects  Subject[]
+  teachers  Teacher[]
+  rooms     Room[]
+  members   SchoolMember[]
+  settings  ScheduleSettings?
+}
+
+model SchoolMember {
+  id        String     @id @default(cuid())
+  schoolId  String
+  userId    String
+  role      String     @default("EDITOR")
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([schoolId, userId])
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  displayName  String
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  memberships  SchoolMember[]
+}
+
+model SchoolClass {
+  id         String    @id @default(cuid())
+  schoolId   String
+  grade      Int
+  letter     String
+  hasProfiles Boolean @default(false)
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  profiles   Profile[]
+  lessons    Lesson[]
+  @@unique([schoolId, grade, letter])
+}
+
+model Profile {
+  id      String      @id @default(cuid())
+  classId String
+  name    String
+  class   SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+  @@unique([classId, name])
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  schoolId  String
+  grade     Int
+  name      String
+  sortOrder Int      @default(0)
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  @@unique([schoolId, grade, name])
+}
+
+model Teacher {
+  id       String   @id @default(cuid())
+  schoolId String
+  fullName String
+  active   Boolean  @default(true)
+  school   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+}
+
+model Room {
+  id       String   @id @default(cuid())
+  schoolId String
+  name     String
+  active   Boolean  @default(true)
+  school   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+  @@unique([schoolId, name])
+}
+
+model ScheduleSettings {
+  id                     String   @id @default(cuid())
+  schoolId               String   @unique
+  lessonDurationMinutes  Int      @default(40)
+  lessonsPerDay          Int      @default(8)
+  startTime              String   @default("08:30")
+  breaksJson             String   @default("[]")
+  school                 School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  classId     String
+  profileId   String?
+  weekday     Int
+  lessonNumber Int
+  subjectId   String?
+  teacherId   String?
+  roomId      String?
+  note        String?
+  updatedAt   DateTime @updatedAt
+  class       SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  profile     Profile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  teacher     Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  room        Room? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  substitutions Substitution[]
+  @@unique([classId, profileId, weekday, lessonNumber])
+  @@index([weekday, lessonNumber])
+}
+
+model Substitution {
+  id                     String   @id @default(cuid())
+  lessonId               String
+  date                   DateTime
+  replacementTeacherName String?
+  replacementRoomName    String?
+  replacementSubjectName String?
+  reason                 String?
+  published              Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  lesson                 Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  @@index([date, published])
+}
