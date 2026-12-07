@@ -436,7 +436,7 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
           <span> · {weekOffset === 1 ? `Следующая неделя (${nextWeekDates[0]} – ${nextWeekDates[4]})` : `Текущая неделя (${currentWeekDates[0]} – ${currentWeekDates[4]})`}</span>
         </div>
         <p>{editable
-          ? "Одна ячейка = один урок. Нажмите на ячейку, чтобы заполнить урок. Если у класса есть профили, внутри можно разделить урок по профилям."
+          ? null
           : (showSplitProfiles ? "Общий вид: общие уроки занимают всю ячейку. Если общего урока нет, показаны части профилей." : "Нажмите на день, чтобы свернуть или развернуть его. Состояние сохраняется.")}</p>
       </div>
 
