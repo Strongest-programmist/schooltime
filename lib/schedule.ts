@@ -39,7 +39,20 @@ export async function getScheduleData(): Promise<ScheduleData> {
   const lessonMap: ScheduleData["lessons"] = {};
   for (const l of lessons) {
     const cls = `${l.class.grade}${l.class.letter}`;
-    const key = `${l.weekday}|${l.lessonNumber}|${cls}|${l.profileId || ""}`;
+    const wk = (l as { weekStart?: string }).weekStart || "";
+    const key = `${wk}|${l.weekday}|${l.lessonNumber}|${cls}|${l.profileId || ""}`;
+    if (l.note === "__EMPTY__" && !l.subjectId && !l.teacherId && !l.roomId) {
+      lessonMap[key] = {
+        subjectId: "__EMPTY__",
+        teacherId: "",
+        roomId: "",
+        subject: "",
+        teacher: "",
+        room: "",
+        profileId: l.profileId || "",
+      };
+      continue;
+    }
     lessonMap[key] = {
       subjectId: l.subjectId || "",
       teacherId: l.teacherId || "",

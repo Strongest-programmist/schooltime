@@ -9,16 +9,19 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null) as {
     className?: string;
+    weekStart?: string | null;
     weekday?: number;
     lessonNumber?: number;
     subjectId?: string | null;
     teacherId?: string | null;
     roomId?: string | null;
     profileId?: string | null;
+    keepEmptyOverride?: boolean;
   } | null;
   if (!body) return NextResponse.json({ error: "Некорректный запрос" }, { status: 400 });
 
-  const { className, weekday, lessonNumber, subjectId, teacherId, roomId, profileId } = body;
+  const { className, weekStart, weekday, lessonNumber, subjectId, teacherId, roomId, profileId, keepEmptyOverride } = body;
+  const normalizedWeekStart = typeof weekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(weekStart) ? weekStart : "";
   if (!className || typeof weekday !== "number" || typeof lessonNumber !== "number") {
     return NextResponse.json({ error: "Не хватает данных" }, { status: 400 });
   }
@@ -60,16 +63,51 @@ export async function POST(request: Request) {
   }
 
   const isEmpty = !subjectId && !teacherId && !roomId;
-  const existing = await prisma.lesson.findFirst({ where: { classId: cls.id, profileId: resolvedProfileId, weekday, lessonNumber } });
+  const existing = await prisma.lesson.findFirst({
+    where: { classId: cls.id, profileId: resolvedProfileId, weekStart: normalizedWeekStart, weekday, lessonNumber },
+  });
 
   if (isEmpty) {
+    if (normalizedWeekStart && keepEmptyOverride) {
+      const marker = existing
+        ? await prisma.lesson.update({
+            where: { id: existing.id },
+            data: { subjectId: null, teacherId: null, roomId: null, note: "__EMPTY__" },
+          })
+        : await prisma.lesson.create({
+            data: {
+              classId: cls.id,
+              profileId: resolvedProfileId,
+              weekStart: normalizedWeekStart,
+              weekday,
+              lessonNumber,
+              subjectId: null,
+              teacherId: null,
+              roomId: null,
+              note: "__EMPTY__",
+            },
+          });
+      return NextResponse.json({ ok: true, deleted: true, emptyMarker: true, lesson: { id: marker.id } });
+    }
     if (existing) await prisma.lesson.delete({ where: { id: existing.id } });
     return NextResponse.json({ ok: true, deleted: true });
   }
 
   const lesson = existing
-    ? await prisma.lesson.update({ where: { id: existing.id }, data: { subjectId: subjectId || null, teacherId: teacherId || null, roomId: roomId || null } })
-    : await prisma.lesson.create({ data: { classId: cls.id, profileId: resolvedProfileId, weekday, lessonNumber, subjectId: subjectId || null, teacherId: teacherId || null, roomId: roomId || null } });
+    ? await prisma.lesson.update({ where: { id: existing.id }, data: { subjectId: subjectId || null, teacherId: teacherId || null, roomId: roomId || null, note: null } })
+    : await prisma.lesson.create({
+        data: {
+          classId: cls.id,
+          profileId: resolvedProfileId,
+          weekStart: normalizedWeekStart,
+          weekday,
+          lessonNumber,
+          subjectId: subjectId || null,
+          teacherId: teacherId || null,
+          roomId: roomId || null,
+          note: null,
+        },
+      });
 
   return NextResponse.json({ ok: true, lesson: { id: lesson.id } });
 }

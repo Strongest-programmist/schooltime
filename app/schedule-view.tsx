@@ -24,11 +24,23 @@ const BELL_BY_LESSON: Record<number, { time: string; breakMin: number; shift2?: 
   BELL_SCHEDULE.map((b) => [b.n, b])
 );
 
-function getWeekDates(baseDate = new Date()): string[] {
+function getMondayDate(baseDate = new Date(), weekOffset = 0): Date {
   const day = baseDate.getDay(); // 0=Sun ... 6=Sat
-  // On Saturday (6) and Sunday (0), show the upcoming school week's Monday–Friday
-  const diffToMon = day === 6 ? 2 : day === 0 ? 1 : 1 - day;
-  const monday = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + diffToMon);
+  // On Saturday (6) and Sunday (0), the default active week (offset 0) is the upcoming school week
+  const diffToMon = (day === 6 ? 2 : day === 0 ? 1 : 1 - day) + weekOffset * 7;
+  return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + diffToMon);
+}
+
+function getWeekStartIso(baseDate = new Date(), weekOffset = 0): string {
+  const monday = getMondayDate(baseDate, weekOffset);
+  const yyyy = String(monday.getFullYear());
+  const mm = String(monday.getMonth() + 1).padStart(2, "0");
+  const dd = String(monday.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getWeekDates(baseDate = new Date(), weekOffset = 0): string[] {
+  const monday = getMondayDate(baseDate, weekOffset);
   return Array.from({ length: 5 }, (_, i) => {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     const dd = String(d.getDate()).padStart(2, "0");
@@ -48,6 +60,20 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
   const selectedClass = useMemo(() => data.classes.find((c) => String(c.grade) === grade && c.letter === letter) || data.classes.find((c) => String(c.grade) === grade) || data.classes[0] || null, [data.classes, grade, letter]);
   const profiles = selectedClass?.profiles || [];
   const [profileId, setProfileId] = useState<string>("");
+  const [weekOffset, setWeekOffset] = useState<0 | 1>(0);
+  const [nowDate, setNowDate] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowDate(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const currentWeekIso = useMemo(() => getWeekStartIso(nowDate, 0), [nowDate]);
+  const nextWeekIso = useMemo(() => getWeekStartIso(nowDate, 1), [nowDate]);
+  const currentWeekDates = useMemo(() => getWeekDates(nowDate, 0), [nowDate]);
+  const nextWeekDates = useMemo(() => getWeekDates(nowDate, 1), [nowDate]);
+  const activeWeekIso = weekOffset === 1 ? nextWeekIso : currentWeekIso;
+  const weekDates = weekOffset === 1 ? nextWeekDates : currentWeekDates;
 
   useEffect(() => {
     if (!letters.includes(letter)) setLetter(letters[0] || "");
@@ -95,22 +121,35 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
     });
   };
 
-  const keyFor = (dayIdx: number, lesson: number, cls: string, profId: string) => `${dayIdx}|${lesson}|${cls}|${profId || ""}`;
-  const getLesson = (dayIdx: number, lesson: number, cls: string, profId: string) => lessons[keyFor(dayIdx, lesson, cls, profId)];
+  const keyFor = (dayIdx: number, lesson: number, cls: string, profId: string, wk: string = activeWeekIso) => `${wk || ""}|${dayIdx}|${lesson}|${cls}|${profId || ""}`;
+  const slotHasAnyForWeek = (wk: string, dayIdx: number, lesson: number, cls: string) => {
+    if (lessons[keyFor(dayIdx, lesson, cls, "", wk)]) return true;
+    return profiles.some((p) => !!lessons[keyFor(dayIdx, lesson, cls, p.id, wk)]);
+  };
+  const isEmptyMarker = (cell: LessonCell | undefined) => !!cell && cell.subjectId === "__EMPTY__";
+  const resolveLesson = (dayIdx: number, lesson: number, cls: string, profId: string) => {
+    if (slotHasAnyForWeek(activeWeekIso, dayIdx, lesson, cls)) {
+      const v = lessons[keyFor(dayIdx, lesson, cls, profId, activeWeekIso)];
+      return isEmptyMarker(v) ? undefined : v;
+    }
+    const v = lessons[keyFor(dayIdx, lesson, cls, profId, "")];
+    return isEmptyMarker(v) ? undefined : v;
+  };
+  const getLesson = resolveLesson;
   const hasProfileLessons = (dayIdx: number, lesson: number, cls: string) => profiles.some((p) => !!getLesson(dayIdx, lesson, cls, p.id));
 
   const openCell = (dayIdx: number, lessonNumber: number) => {
     if (!editable || !className) return;
     setError(null);
-    const commonKey = keyFor(dayIdx, lessonNumber, className, "");
+    const commonKey = keyFor(dayIdx, lessonNumber, className, "", activeWeekIso);
     setSelected(commonKey);
-    const common = lessons[commonKey];
+    const common = getLesson(dayIdx, lessonNumber, className, "");
     const split = profiles.length > 0 && !common && hasProfileLessons(dayIdx, lessonNumber, className);
     if (split) {
       setIsSplitMode(true);
       const drafts: Record<string, LessonCell> = {};
       for (const p of profiles) {
-        drafts[p.id] = lessons[keyFor(dayIdx, lessonNumber, className, p.id)] || { ...emptyCell, profileId: p.id };
+        drafts[p.id] = getLesson(dayIdx, lessonNumber, className, p.id) || { ...emptyCell, profileId: p.id };
       }
       setSplitDrafts(drafts);
       setDraft({ ...emptyCell });
@@ -123,13 +162,13 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
 
   const startSplit = () => {
     if (!selected) return;
-    const [d, n, cls] = selected.split("|");
+    const [, d, n, cls] = selected.split("|");
     const dayIdx = Number(d);
     const lessonNumber = Number(n);
-    const common = lessons[keyFor(dayIdx, lessonNumber, cls, "")] || draft;
+    const common = getLesson(dayIdx, lessonNumber, cls, "") || draft;
     const drafts: Record<string, LessonCell> = {};
     for (const p of profiles) {
-      const existing = lessons[keyFor(dayIdx, lessonNumber, cls, p.id)];
+      const existing = getLesson(dayIdx, lessonNumber, cls, p.id);
       drafts[p.id] = existing || { ...common, profileId: p.id };
     }
     setSplitDrafts(drafts);
@@ -142,18 +181,30 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
     setIsSplitMode(false);
   };
 
-  const postOne = async (clsName: string, dayIdx: number, lessonNumber: number, profId: string | null, payloadCell: LessonCell) => {
+  const targetSaveWeeks = () => (weekOffset === 1 ? [nextWeekIso] : ["", currentWeekIso]);
+
+  const postOne = async (
+    clsName: string,
+    dayIdx: number,
+    lessonNumber: number,
+    profId: string | null,
+    payloadCell: LessonCell,
+    wk: string,
+    keepEmptyOverride = false
+  ) => {
     const res = await fetch("/api/admin/lesson", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         className: clsName,
+        weekStart: wk || null,
         weekday: dayIdx,
         lessonNumber,
         profileId: profId,
         subjectId: payloadCell.subjectId || null,
         teacherId: payloadCell.teacherId || null,
         roomId: payloadCell.roomId || null,
+        keepEmptyOverride,
       }),
     });
     const payload = await res.json().catch(() => ({}));
@@ -164,47 +215,61 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
     if (!selected) return;
     setSaving(true);
     setError(null);
-    const [dayIdxStr, lessonStr, clsName] = selected.split("|");
+    const [, dayIdxStr, lessonStr, clsName] = selected.split("|");
     const dayIdx = Number(dayIdxStr);
     const lessonNumber = Number(lessonStr);
+    const weeks = targetSaveWeeks();
 
     try {
+      const keepMarker = weekOffset === 1;
       if (isSplitMode) {
-        await postOne(clsName, dayIdx, lessonNumber, null, { ...emptyCell });
-        for (const p of profiles) {
-          const cell = splitDrafts[p.id] || { ...emptyCell, profileId: p.id };
-          await postOne(clsName, dayIdx, lessonNumber, p.id, cell);
+        for (const wk of weeks) {
+          await postOne(clsName, dayIdx, lessonNumber, null, { ...emptyCell }, wk, keepMarker);
+          for (const p of profiles) {
+            const cell = splitDrafts[p.id] || { ...emptyCell, profileId: p.id };
+            const cellEmpty = !cell.subjectId && !cell.teacherId && !cell.roomId;
+            await postOne(clsName, dayIdx, lessonNumber, p.id, cell, wk, keepMarker && cellEmpty);
+          }
         }
         setLessons((old) => {
           const copy = { ...old };
-          delete copy[keyFor(dayIdx, lessonNumber, clsName, "")];
-          for (const p of profiles) {
-            const k = keyFor(dayIdx, lessonNumber, clsName, p.id);
-            const cell = splitDrafts[p.id] || { ...emptyCell, profileId: p.id };
-            const subject = data.subjectsByGrade[clsName.match(/^\d+/)?.[0] || ""]?.find((s) => s.id === cell.subjectId)?.name || "";
-            const teacher = data.teachers.find((t) => t.id === cell.teacherId)?.fullName || "";
-            const room = data.rooms.find((r) => r.id === cell.roomId)?.name || "";
-            const next: LessonCell = { subjectId: cell.subjectId, teacherId: cell.teacherId, roomId: cell.roomId, subject, teacher, room, profileId: p.id };
-            if (!next.subjectId && !next.teacherId && !next.roomId) delete copy[k];
-            else copy[k] = next;
+          for (const wk of weeks) {
+            if (keepMarker && wk) copy[keyFor(dayIdx, lessonNumber, clsName, "", wk)] = { ...emptyCell, subjectId: "__EMPTY__" };
+            else delete copy[keyFor(dayIdx, lessonNumber, clsName, "", wk)];
+            for (const p of profiles) {
+              const k = keyFor(dayIdx, lessonNumber, clsName, p.id, wk);
+              const cell = splitDrafts[p.id] || { ...emptyCell, profileId: p.id };
+              const subject = data.subjectsByGrade[clsName.match(/^\d+/)?.[0] || ""]?.find((s) => s.id === cell.subjectId)?.name || "";
+              const teacher = data.teachers.find((t) => t.id === cell.teacherId)?.fullName || "";
+              const room = data.rooms.find((r) => r.id === cell.roomId)?.name || "";
+              const next: LessonCell = { subjectId: cell.subjectId, teacherId: cell.teacherId, roomId: cell.roomId, subject, teacher, room, profileId: p.id };
+              if (!next.subjectId && !next.teacherId && !next.roomId) {
+                if (keepMarker && wk) copy[k] = { ...emptyCell, subjectId: "__EMPTY__", profileId: p.id };
+                else delete copy[k];
+              } else copy[k] = next;
+            }
           }
           return copy;
         });
       } else {
-        await postOne(clsName, dayIdx, lessonNumber, null, draft);
-        for (const p of profiles) {
-          await postOne(clsName, dayIdx, lessonNumber, p.id, { ...emptyCell, profileId: p.id });
+        for (const wk of weeks) {
+          await postOne(clsName, dayIdx, lessonNumber, null, draft, wk, false);
+          for (const p of profiles) {
+            await postOne(clsName, dayIdx, lessonNumber, p.id, { ...emptyCell, profileId: p.id }, wk, false);
+          }
         }
         setLessons((old) => {
           const copy = { ...old };
-          for (const p of profiles) delete copy[keyFor(dayIdx, lessonNumber, clsName, p.id)];
-          const k = keyFor(dayIdx, lessonNumber, clsName, "");
-          const subject = data.subjectsByGrade[clsName.match(/^\d+/)?.[0] || ""]?.find((s) => s.id === draft.subjectId)?.name || "";
-          const teacher = data.teachers.find((t) => t.id === draft.teacherId)?.fullName || "";
-          const room = data.rooms.find((r) => r.id === draft.roomId)?.name || "";
-          const next: LessonCell = { subjectId: draft.subjectId, teacherId: draft.teacherId, roomId: draft.roomId, subject, teacher, room, profileId: "" };
-          if (!next.subjectId && !next.teacherId && !next.roomId) delete copy[k];
-          else copy[k] = next;
+          for (const wk of weeks) {
+            for (const p of profiles) delete copy[keyFor(dayIdx, lessonNumber, clsName, p.id, wk)];
+            const k = keyFor(dayIdx, lessonNumber, clsName, "", wk);
+            const subject = data.subjectsByGrade[clsName.match(/^\d+/)?.[0] || ""]?.find((s) => s.id === draft.subjectId)?.name || "";
+            const teacher = data.teachers.find((t) => t.id === draft.teacherId)?.fullName || "";
+            const room = data.rooms.find((r) => r.id === draft.roomId)?.name || "";
+            const next: LessonCell = { subjectId: draft.subjectId, teacherId: draft.teacherId, roomId: draft.roomId, subject, teacher, room, profileId: "" };
+            if (!next.subjectId && !next.teacherId && !next.roomId) delete copy[k];
+            else copy[k] = next;
+          }
           return copy;
         });
       }
@@ -220,18 +285,43 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
     if (!editable || !className) return;
     setSaving(true);
     setError(null);
+    const weeks = targetSaveWeeks();
     try {
       if (profileIdToClear) {
-        // clear only one profile part in a split lesson
-        await postOne(className, dayIdx, lessonNumber, profileIdToClear, { ...emptyCell, profileId: profileIdToClear });
+        const hadWeekOverride = slotHasAnyForWeek(nextWeekIso, dayIdx, lessonNumber, className);
+        if (weekOffset === 1 && !hadWeekOverride) {
+          for (const p of profiles) {
+            if (p.id === profileIdToClear) continue;
+            const baseVal = lessons[keyFor(dayIdx, lessonNumber, className, p.id, "")];
+            if (baseVal && !isEmptyMarker(baseVal)) {
+              await postOne(className, dayIdx, lessonNumber, p.id, baseVal, nextWeekIso);
+            }
+          }
+        }
+        const keepProfileEmpty = weekOffset === 1;
+        for (const wk of weeks) {
+          await postOne(className, dayIdx, lessonNumber, profileIdToClear, { ...emptyCell, profileId: profileIdToClear }, wk, keepProfileEmpty);
+        }
         setLessons((oldMap) => {
           const nmap = { ...oldMap };
-          delete nmap[keyFor(dayIdx, lessonNumber, className, profileIdToClear)];
+          if (weekOffset === 1 && !hadWeekOverride) {
+            for (const p of profiles) {
+              if (p.id === profileIdToClear) continue;
+              const baseVal = oldMap[keyFor(dayIdx, lessonNumber, className, p.id, "")];
+              if (baseVal && !isEmptyMarker(baseVal)) nmap[keyFor(dayIdx, lessonNumber, className, p.id, nextWeekIso)] = baseVal;
+            }
+          }
+          for (const wk of weeks) {
+            if (keepProfileEmpty && wk) {
+              nmap[keyFor(dayIdx, lessonNumber, className, profileIdToClear, wk)] = { ...emptyCell, subjectId: "__EMPTY__", profileId: profileIdToClear };
+            } else {
+              delete nmap[keyFor(dayIdx, lessonNumber, className, profileIdToClear, wk)];
+            }
+          }
           return nmap;
         });
-        // if editor is open for same slot, keep it in sync
         if (selected) {
-          const [sd, sl, sc] = selected.split("|");
+          const [, sd, sl, sc] = selected.split("|");
           if (Number(sd) === dayIdx && Number(sl) === lessonNumber && sc === className) {
             if (isSplitMode) {
               setSplitDrafts((old) => ({ ...old, [profileIdToClear]: { ...emptyCell, profileId: profileIdToClear } }));
@@ -239,16 +329,25 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
           }
         }
       } else {
-        await postOne(className, dayIdx, lessonNumber, null, { ...emptyCell });
-        for (const p of profiles) await postOne(className, dayIdx, lessonNumber, p.id, { ...emptyCell, profileId: p.id });
+        const keepMarker = weekOffset === 1;
+        for (const wk of weeks) {
+          await postOne(className, dayIdx, lessonNumber, null, { ...emptyCell }, wk, keepMarker);
+          for (const p of profiles) await postOne(className, dayIdx, lessonNumber, p.id, { ...emptyCell, profileId: p.id }, wk, false);
+        }
         setLessons((oldMap) => {
           const nmap = { ...oldMap };
-          delete nmap[keyFor(dayIdx, lessonNumber, className, "")];
-          for (const p of profiles) delete nmap[keyFor(dayIdx, lessonNumber, className, p.id)];
+          for (const wk of weeks) {
+            for (const p of profiles) delete nmap[keyFor(dayIdx, lessonNumber, className, p.id, wk)];
+            if (keepMarker && wk) {
+              nmap[keyFor(dayIdx, lessonNumber, className, "", wk)] = { ...emptyCell, subjectId: "__EMPTY__" };
+            } else {
+              delete nmap[keyFor(dayIdx, lessonNumber, className, "", wk)];
+            }
+          }
           return nmap;
         });
         if (selected) {
-          const [sd, sl, sc] = selected.split("|");
+          const [, sd, sl, sc] = selected.split("|");
           if (Number(sd) === dayIdx && Number(sl) === lessonNumber && sc === className) setSelected(null);
         }
       }
@@ -261,21 +360,14 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
 
   const remove = async () => {
     if (!selected) return;
-    const [dayIdxStr, lessonStr] = selected.split("|");
+    const [, dayIdxStr, lessonStr] = selected.split("|");
     await clearSlot(Number(dayIdxStr), Number(lessonStr));
   };
 
-  const selectedClassName = selected?.split("|")[2] || className;
+  const selectedClassName = selected?.split("|")[3] || className;
   const parallel = selectedClassName.match(/^\d+/)?.[0] || grade || "5";
   const subjectOptions = data.subjectsByGrade[parallel] || [];
   const lessonNumbers = Array.from({ length: Math.max(data.settings.lessonsPerDay || 12, 12) }, (_, i) => i + 1);
-  const [weekDates, setWeekDates] = useState<string[]>(() => getWeekDates());
-  useEffect(() => {
-    const updateDates = () => setWeekDates(getWeekDates());
-    updateDates();
-    const timer = setInterval(updateDates, 60_000);
-    return () => clearInterval(timer);
-  }, []);
   const activeProfileName = activeProfileId ? (profiles.find((p) => p.id === activeProfileId)?.name || "Профиль") : "Общий";
   const showSplitProfiles = !editable && activeProfileId === "" && profiles.length > 0;
 
@@ -311,6 +403,19 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
             {letters.length === 0 && <span className="muted">Нет классов</span>}
           </div>
         </div>
+        {editable && (
+          <div className="picker-row">
+            <span className="picker-label">Неделя</span>
+            <div className="picker-buttons">
+              <button type="button" className={`pick-btn ${weekOffset === 0 ? "active" : ""}`} onClick={() => setWeekOffset(0)}>
+                Текущая ({currentWeekDates[0]} – {currentWeekDates[4]})
+              </button>
+              <button type="button" className={`pick-btn ${weekOffset === 1 ? "active" : ""}`} onClick={() => setWeekOffset(1)}>
+                Следующая ({nextWeekDates[0]} – {nextWeekDates[4]})
+              </button>
+            </div>
+          </div>
+        )}
         {!editable && (selectedClass?.hasProfiles || profiles.length > 0) && (
           <div className="picker-row">
             <span className="picker-label">Профиль</span>
@@ -326,7 +431,9 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
 
       <div className="toolbar">
         <div className="selected-badge">
-          Выбран: <b>{className || "—"}</b>{(!editable && (selectedClass?.hasProfiles || profiles.length > 0)) ? <span> · {activeProfileName}</span> : null}
+          Выбран: <b>{className || "—"}</b>
+          {(!editable && (selectedClass?.hasProfiles || profiles.length > 0)) ? <span> · {activeProfileName}</span> : null}
+          <span> · {weekOffset === 1 ? `Следующая неделя (${nextWeekDates[0]} – ${nextWeekDates[4]})` : `Текущая неделя (${currentWeekDates[0]} – ${currentWeekDates[4]})`}</span>
         </div>
         <p>{editable
           ? "Одна ячейка = один урок. Нажмите на ячейку, чтобы заполнить урок. Если у класса есть профили, внутри можно разделить урок по профилям."
@@ -499,7 +606,10 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
           <section className="dialog">
             <button className="close" onClick={() => setSelected(null)}>×</button>
             <p className="eyebrow">РЕДАКТИРОВАНИЕ УРОКА</p>
-            <h2>{selectedClassName} — {WEEKDAYS[Number(selected.split("|")[0])]} — {selected.split("|")[1]} урок</h2>
+            <h2>{selectedClassName} — {WEEKDAYS[Number(selected.split("|")[1])]} — {selected.split("|")[2]} урок</h2>
+            <p className="hint" style={{ marginTop: 0 }}>
+              Неделя: <b>{weekOffset === 1 ? `Следующая (${nextWeekDates[0]} – ${nextWeekDates[4]})` : `Текущая (${currentWeekDates[0]} – ${currentWeekDates[4]})`}</b>
+            </p>
             {error && <div className="error">{error}</div>}
 
             {!isSplitMode ? (

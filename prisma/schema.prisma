@@ -120,25 +120,26 @@ model ScheduleSettings {
 }
 
 model Lesson {
-  id           String        @id @default(cuid())
+  id           String         @id @default(cuid())
   classId      String
   profileId    String?
+  weekStart    String         @default("") // "" = base template, "YYYY-MM-DD" = Monday of specific week
   weekday      Int
   lessonNumber Int
   subjectId    String?
   teacherId    String?
   roomId       String?
   note         String?
-  updatedAt    DateTime      @updatedAt
-  class        SchoolClass   @relation(fields: [classId], references: [id], onDelete: Cascade)
-  profile      Profile?      @relation(fields: [profileId], references: [id], onDelete: SetNull)
-  subject      Subject?      @relation(fields: [subjectId], references: [id], onDelete: SetNull)
-  teacher      Teacher?      @relation(fields: [teacherId], references: [id], onDelete: SetNull)
-  room         Room?         @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime       @updatedAt
+  class        SchoolClass    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  profile      Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  subject      Subject?       @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  teacher      Teacher?       @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  room         Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
   substitutions Substitution[]
 
-  @@unique([classId, profileId, weekday, lessonNumber])
-  @@index([weekday, lessonNumber])
+  @@unique([classId, profileId, weekStart, weekday, lessonNumber])
+  @@index([weekStart, weekday, lessonNumber])
 }
 
 model Substitution {
