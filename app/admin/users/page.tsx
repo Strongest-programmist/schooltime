@@ -2,6 +2,7 @@ import { requireSuperAdmin, ensureBootstrap } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { logoutAction } from "../../login/actions";
 import Link from "next/link";
+import { SiteCredit } from "../../site-credit";
 import { createUserAction, deleteUserAction, toggleUserAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -114,6 +115,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <p className="hint">Нельзя удалить или отключить самого себя. Рекомендуется иметь как минимум одного активного супер-админа.</p>
         </div>
       </section>
+      <SiteCredit />
     </main>
   );
 }

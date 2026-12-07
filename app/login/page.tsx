@@ -1,4 +1,5 @@
 import { loginAction } from "./actions";
+import { SiteCredit } from "../site-credit";
 import { getCurrentUser, ensureBootstrap } from "@/lib/session";
 import { redirect } from "next/navigation";
 
@@ -25,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <button className="primary" type="submit">Войти</button>
         <p className="hint">Публичное расписание доступно без входа на главной странице.</p>
       </form>
+      <SiteCredit />
     </main>
   );
 }

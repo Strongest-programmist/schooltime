@@ -1,6 +1,7 @@
 import { getScheduleData } from "@/lib/schedule";
 import { requireUser } from "@/lib/session";
 import { ScheduleView } from "../schedule-view";
+import { SiteCredit } from "../site-credit";
 import { logoutAction } from "../login/actions";
 import Link from "next/link";
 import { CatalogManagerClient } from "./catalog-manager";
@@ -48,6 +49,7 @@ export default async function AdminPage() {
       <CatalogManagerClient data={data} />
 
       <footer>SchoolTime — {data.schoolName} <span>Администрирование</span></footer>
+      <SiteCredit />
     </main>
   );
 }

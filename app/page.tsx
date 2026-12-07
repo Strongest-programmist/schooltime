@@ -1,5 +1,6 @@
 import { getScheduleData, WEEKDAYS } from "@/lib/schedule";
 import { ScheduleView } from "./schedule-view";
+import { SiteCredit } from "./site-credit";
 import Link from "next/link";
 import { getCurrentUser, ensureBootstrap } from "@/lib/session";
 
@@ -39,6 +40,7 @@ export default async function Home() {
 
       <ScheduleView key="public-schedule" data={data} editable={false} />
       <footer>SchoolTime — {data.schoolName} <span>Публичный просмотр</span></footer>
+      <SiteCredit />
     </main>
   );
 }
