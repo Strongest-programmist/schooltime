@@ -8,6 +8,10 @@ services:
       PORT: 3010
       HOSTNAME: 0.0.0.0
       DATABASE_URL: file:/app/data/schooltime.db
+      SUPERADMIN_LOGIN: ${SUPERADMIN_LOGIN:-admin}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-admin}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production-please}
+      SCHOOL_NAME: ${SCHOOL_NAME:-Лицей №67}
     ports:
       - "127.0.0.1:3010:3010"
     volumes:

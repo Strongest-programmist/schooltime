@@ -7,3 +7,7 @@ data/
 *.db
 *.db-journal
 .DS_Store
+
+*.tsbuildinfo
+_fix.mjs
+_fix.js
