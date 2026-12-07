@@ -37,15 +37,15 @@
 .split-cell.split-2{grid-template-columns:1fr 1fr}
 .split-cell.split-3{grid-template-columns:repeat(3,1fr)}
 .split-cell.split-4{grid-template-columns:repeat(4,1fr)}
-.cell.split-part{min-height:84px;padding:8px}
+.cell.split-part{min-height:46px;padding:5px 6px}
 .cell.split-part.empty{min-height:30px;padding:4px 6px}
 .profile-tag{font-size:10px;font-weight:800;color:#1e40af;background:#dbeafe;border-radius:999px;padding:2px 8px;line-height:1.4}
 .common-badge{font-size:9px;font-weight:800;color:#166534;background:#dcfce7;border-radius:999px;padding:2px 7px;line-height:1.4}
 .common-fallback{background:#f7fbf7;border-color:#cfe8d3}
 .cell.view.common-fallback:hover{background:#f7fbf7;border-color:#cfe8d3}
-.common-full{min-height:84px}
+.common-full{min-height:46px}
 .split-summary{padding:6px}
-.split-summary-cell{padding:6px;min-height:66px}
+.split-summary-cell{padding:5px;min-height:46px}
 .split-cell.compact{gap:4px}
 .split-part-preview{position:relative;border:1px solid #dbe5f4;border-radius:8px;background:#f8fbff;min-width:0}
 .split-part-preview.empty{opacity:.75}
@@ -69,7 +69,7 @@
 .toolbar select,.toolbar input,select,input{border:1px solid #d7deea;border-radius:9px;padding:10px;background:white;color:#172033;font:inherit}
 .tableWrap{overflow:auto;background:white;border:1px solid #cfd8e6;border-radius:14px;max-height:70vh}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
-th,td{border-right:1px solid #d9e1ee;border-bottom:1px solid #d9e1ee;padding:6px;text-align:center;min-width:118px;vertical-align:middle}
+th,td{border-right:1px solid #d9e1ee;border-bottom:1px solid #d9e1ee;padding:4px;text-align:center;min-width:118px;vertical-align:middle}
 thead th{position:sticky;top:0;background:#edf2fa;z-index:5;height:44px;min-width:118px}
 thead th.corner{left:0;z-index:7;min-width:52px;width:52px}
 thead th.lesson-head{left:52px;z-index:7;min-width:136px;width:136px}
@@ -81,7 +81,7 @@ thead th.lesson-head{left:52px;z-index:7;min-width:136px;width:136px}
 .shift2-tag{font-size:10px;font-weight:700;color:#1d4ed8;background:#dbeafe;border-radius:999px;padding:1px 6px}
 .lessonNo-time{font-size:11px;font-weight:700;color:#334155;white-space:nowrap}
 .lessonNo-break{font-size:10px;font-weight:600;color:#64748b;white-space:nowrap}
-.cell{width:100%;min-height:66px;border:1px dashed #cbd5e1;border-radius:8px;background:#fbfdff;cursor:pointer;color:#64748b;padding:7px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font:inherit}
+.cell{width:100%;min-height:44px;border:1px dashed #cbd5e1;border-radius:8px;background:#fbfdff;cursor:pointer;color:#64748b;padding:5px 7px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;font:inherit;line-height:1.25}
 .cell:hover{border-color:#3b82f6;background:#eff6ff}.cell.filled{border-style:solid;border-color:#dbe5f4;background:#f5f8ff;color:#1e293b}
 .cell.small{font-size:10px;color:#64748b}.cell.view{cursor:default}.cell.view:hover{border-color:#cbd5e1;background:#fbfdff}.cell.view.filled:hover{border-color:#dbe5f4;background:#f5f8ff}
 .muted{color:#94a3b8}
@@ -143,14 +143,15 @@ footer{margin-top:26px;color:#64748b;font-size:12px}
   .toolbar p{font-size:11px;margin:0}
 
   .tableWrap{border-radius:10px}
-  .schedule-table{min-width:0;width:100%;font-size:11px}
+  .schedule-table{min-width:560px;width:100%;font-size:11px}
   .schedule-table .class-col{min-width:0}
   table{width:100%}
   th,td{padding:3px;min-width:0}
   thead th{height:32px;min-width:0;font-size:10px}
   thead th.corner{min-width:38px;width:38px}
   thead th.lesson-head{left:38px;min-width:58px;width:58px}
-  .profile-head-row{display:none}
+  .profile-head-row{display:table-row}
+  .profile-head-tag{font-size:9px;padding:3px 4px}
 
   .day{min-width:38px;width:38px;padding:2px 0;border-right:1px solid #9fb2d9}
   .day-toggle{min-height:0;gap:2px;padding:3px 0}
@@ -170,13 +171,13 @@ footer{margin-top:26px;color:#64748b;font-size:12px}
   .lessonNo-break{display:none}
   .shift2-tag{font-size:8px;padding:0 3px}
 
-  .cell{min-height:42px;padding:4px 3px;gap:1px;border-radius:6px}
+  .cell{min-height:34px;padding:4px 3px;gap:1px;border-radius:6px}
   .cell b{font-size:11px;line-height:1.15;word-break:break-word}
   .cell small{font-size:9px;line-height:1.15}
-  .cell.empty{min-height:26px}
+  .cell.empty{min-height:24px}
   .common-badge,.profile-tag{font-size:8px;padding:1px 5px}
-  .split-cell{grid-template-columns:1fr !important;gap:3px}
-  .cell.split-part{min-height:32px;padding:3px}
+  .split-cell{gap:3px}
+  .cell.split-part{min-height:28px;padding:3px}
   .split-summary-cell{padding:3px;min-height:0}
   .split-part-open{padding:3px 18px 3px 3px}
   .split-subject{font-size:10px}
