@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { ScheduleData } from "@/lib/schedule";
 
 const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"] as const;
@@ -490,7 +490,18 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                 );
               }
 
-              return lessonNumbers.map((n) => {
+              return (
+                <Fragment key={`${day}-group`}>
+                  <tr className="day-header-row">
+                    <td colSpan={3}>
+                      <button type="button" className="day-header-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
+                        <span className="day-header-day">{day}</span>
+                        {dateStr ? <span className="day-header-date">{dateStr}</span> : null}
+                        <span className="day-header-arrow" aria-hidden="true">▼</span>
+                      </button>
+                    </td>
+                  </tr>
+                  {lessonNumbers.map((n) => {
                 const bell = BELL_BY_LESSON[n];
                 return (
                 <tr key={`${day}-${n}`} className={n === 1 ? "day-start" : undefined}>
@@ -607,7 +618,9 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                   </td>
                 </tr>
               );
-              });
+              })}
+                </Fragment>
+              );
             })}
           </tbody>
         </table>
