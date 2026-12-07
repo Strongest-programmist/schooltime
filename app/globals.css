@@ -152,6 +152,7 @@ footer{margin-top:26px;color:#64748b;font-size:12px}
   thead th.corner{display:none}
   thead th.lesson-head{position:static;left:auto;min-width:52px;width:52px}
   .profile-head-row{display:table-row}
+  .profile-head-row th{position:static;top:auto;height:auto}
   .profile-head-row .profile-head-corner{display:none}
   .profile-head-row .profile-head-lesson{position:static;left:auto}
   .profile-head-tag{font-size:9px;padding:3px 4px}
@@ -164,6 +165,7 @@ footer{margin-top:26px;color:#64748b;font-size:12px}
   .day-header-arrow{margin-left:auto;font-size:10px;color:#1e40af}
 
   .day{display:none !important}
+  .day-toggle-text{writing-mode:horizontal-tb;transform:none}
 
   .lessonNo{position:static;left:auto;min-width:52px;width:52px;padding:3px 2px;border-right:1px solid #c9d5e8}
   .lessonNo-wrap{gap:0}

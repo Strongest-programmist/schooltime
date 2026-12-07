@@ -62,6 +62,15 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
   const profiles = selectedClass?.profiles || [];
   const [profileId, setProfileId] = useState<string>("");
   const [weekOffset, setWeekOffset] = useState<0 | 1>(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const apply = () => setIsMobile(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   const [nowDate, setNowDate] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -386,6 +395,109 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
     );
   };
 
+  const renderLessonNo = (n: number) => {
+    const bell = BELL_BY_LESSON[n];
+    return (
+      <th className="lessonNo">
+        <div className="lessonNo-wrap">
+          <div className="lessonNo-title">
+            <span>{n}</span>
+            {bell?.shift2 ? <span className="shift2-tag" title={`${bell.shift2}-й урок 2-й смены`}>/ {bell.shift2} (2 см.)</span> : null}
+          </div>
+          {bell ? (
+            <>
+              <div className="lessonNo-time">{bell.time}</div>
+              {bell.breakMin > 0 ? <div className="lessonNo-break">перемена {bell.breakMin} мин</div> : null}
+            </>
+          ) : null}
+        </div>
+      </th>
+    );
+  };
+
+  const renderCell = (dayIdx: number, n: number) => {
+    if (showSplitProfiles) {
+      const common = getLesson(dayIdx, n, className, "");
+      if (common) {
+        return (
+          <div className="cell view filled common-full">
+            <span className="common-badge">Общий для всех профилей</span>
+            <b>{common.subject || "—"}</b>
+            {common.room ? <small>Каб. {common.room}</small> : null}
+          </div>
+        );
+      }
+      return (
+        <div className={`split-cell split-${Math.min(profiles.length, 4)}`}>
+          {profiles.map((p) => {
+            const v = getLesson(dayIdx, n, className, p.id);
+            return (
+              <div key={p.id} className={`cell view split-part ${v ? "filled" : "empty"}`}>
+                {v ? renderLessonContent(v, false) : <span className="muted">—</span>}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (editable) {
+      const common = getLesson(dayIdx, n, className, "");
+      const split = !common && hasProfileLessons(dayIdx, n, className);
+      if (split) {
+        return (
+          <div className="cell split-summary-cell filled">
+            <div className={`split-cell split-${Math.min(profiles.length, 4)} compact`}>
+              {profiles.map((p) => {
+                const v = getLesson(dayIdx, n, className, p.id);
+                return (
+                  <div key={p.id} className={`split-part-preview ${v ? "" : "empty"}`}>
+                    <button type="button" className="split-part-open" onClick={() => openCell(dayIdx, n)} disabled={!className || saving} title={`Редактировать: ${p.name}`}>
+                      <span className="profile-tag">{p.name}</span>
+                      <span className="split-subject">{v?.subject || "—"}</span>
+                    </button>
+                    {v && (
+                      <button type="button" className="part-delete" title="Удалить урок профиля" aria-label="Удалить урок профиля" disabled={saving} onClick={(e) => { e.stopPropagation(); clearSlot(dayIdx, n, p.id); }}>×</button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+      return (
+        <div className="cell-wrap">
+          <button className={`cell ${common ? "filled" : "empty"}`} onClick={() => openCell(dayIdx, n)} disabled={!className || saving}>
+            {common ? (
+              <>
+                <b>{common.subject || "—"}</b>
+                {common.room ? <small>Каб. {common.room}</small> : null}
+              </>
+            ) : <span className="muted">+</span>}
+          </button>
+          {common && <button type="button" className="cell-delete" title="Удалить урок" aria-label="Удалить урок" disabled={saving} onClick={(e) => { e.stopPropagation(); clearSlot(dayIdx, n); }}>×</button>}
+        </div>
+      );
+    }
+
+    const own = getLesson(dayIdx, n, className, activeProfileId);
+    const common = activeProfileId ? getLesson(dayIdx, n, className, "") : undefined;
+    const v = own || common;
+    const isCommonFallback = !!activeProfileId && !own && !!common;
+    return (
+      <div className={`cell view ${v ? "filled" : "empty"} ${isCommonFallback ? "common-fallback" : ""}`}>
+        {v ? (
+          <>
+            {isCommonFallback && <span className="common-badge">Общий урок</span>}
+            <b>{v.subject || "—"}</b>
+            {v.room ? <small>Каб. {v.room}</small> : null}
+          </>
+        ) : <span className="muted">—</span>}
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="class-picker">
@@ -467,19 +579,26 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
             {WEEKDAYS.map((day, dayIdx) => {
               const isCollapsed = collapsed.includes(dayIdx);
               const dateStr = weekDates[dayIdx] || "";
+              const dayToggle = (collapsedState: boolean) => (
+                <button
+                  type="button"
+                  className="day-toggle"
+                  onClick={() => toggleDay(dayIdx)}
+                  title={collapsedState ? "Развернуть день" : "Свернуть день"}
+                >
+                  <span className="day-toggle-icon" aria-hidden="true">{collapsedState ? "▶" : "▼"}</span>
+                  <span className="day-toggle-text">
+                    <span className="day-name-full">{day}</span>
+                    <span className="day-name-short">{WEEKDAY_SHORT[dayIdx]}</span>
+                    {dateStr ? <span className="day-date">{dateStr}</span> : null}
+                  </span>
+                </button>
+              );
+
               if (isCollapsed) {
                 return (
                   <tr key={`${day}-collapsed`} className="collapsed-day-row day-start">
-                    <th className="day sticky collapsed">
-                      <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Развернуть день">
-                        <span className="day-toggle-icon" aria-hidden="true">▶</span>
-                        <span className="day-toggle-text">
-                          <span className="day-name-full">{day}</span>
-                          <span className="day-name-short">{WEEKDAY_SHORT[dayIdx]}</span>
-                          {dateStr ? <span className="day-date">{dateStr}</span> : null}
-                        </span>
-                      </button>
-                    </th>
+                    {!isMobile && <th className="day sticky collapsed">{dayToggle(true)}</th>}
                     <td colSpan={2} className="collapsed-cell">
                       <button type="button" className="collapsed-open" onClick={() => toggleDay(dayIdx)}>
                         {day}{dateStr ? ` (${dateStr})` : ""} — день свернут, нажмите чтобы показать
@@ -489,134 +608,39 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                 );
               }
 
-              return (
-                <Fragment key={`${day}-group`}>
-                  <tr className="day-header-row">
-                    <td colSpan={3}>
-                      <button type="button" className="day-header-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
-                        <span className="day-header-day">{day}</span>
-                        {dateStr ? <span className="day-header-date">{dateStr}</span> : null}
-                        <span className="day-header-arrow" aria-hidden="true">▼</span>
-                      </button>
-                    </td>
-                  </tr>
-                  {lessonNumbers.map((n) => {
-                const bell = BELL_BY_LESSON[n];
+              if (isMobile) {
                 return (
+                  <Fragment key={`${day}-group`}>
+                    <tr className="day-header-row">
+                      <td colSpan={2}>
+                        <button type="button" className="day-header-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
+                          <span className="day-header-day">{day}</span>
+                          {dateStr ? <span className="day-header-date">{dateStr}</span> : null}
+                          <span className="day-header-arrow" aria-hidden="true">▼</span>
+                        </button>
+                      </td>
+                    </tr>
+                    {lessonNumbers.map((n) => (
+                      <tr key={`${day}-${n}`}>
+                        {renderLessonNo(n)}
+                        <td>{renderCell(dayIdx, n)}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                );
+              }
+
+              return lessonNumbers.map((n) => (
                 <tr key={`${day}-${n}`} className={n === 1 ? "day-start" : undefined}>
                   {n === 1 && (
                     <th className="day sticky" rowSpan={lessonNumbers.length}>
-                      <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
-                        <span className="day-toggle-icon" aria-hidden="true">▼</span>
-                        <span className="day-toggle-text">
-                          <span className="day-name-full">{day}</span>
-                          <span className="day-name-short">{WEEKDAY_SHORT[dayIdx]}</span>
-                          {dateStr ? <span className="day-date">{dateStr}</span> : null}
-                        </span>
-                      </button>
+                      {dayToggle(false)}
                     </th>
                   )}
-                  <th className="lessonNo">
-                    <div className="lessonNo-wrap">
-                      <div className="lessonNo-title">
-                        <span>{n}</span>
-                        {bell?.shift2 ? <span className="shift2-tag" title={`${bell.shift2}-й урок 2-й смены`}>/ {bell.shift2} (2 см.)</span> : null}
-                      </div>
-                      {bell ? (
-                        <>
-                          <div className="lessonNo-time">{bell.time}</div>
-                          {bell.breakMin > 0 && <div className="lessonNo-break">перемена {bell.breakMin} мин</div>}
-                        </>
-                      ) : null}
-                    </div>
-                  </th>
-                  <td>
-                    {showSplitProfiles ? (() => {
-                      const common = getLesson(dayIdx, n, className, "");
-                      if (common) {
-                        return (
-                          <div className="cell view filled common-full">
-                            <span className="common-badge">Общий для всех профилей</span>
-                            <b>{common.subject || "—"}</b>
-                            {common.room ? <small>Каб. {common.room}</small> : null}
-                          </div>
-                        );
-                      }
-                      return (
-                        <div className={`split-cell split-${Math.min(profiles.length, 4)}`}>
-                          {profiles.map((p) => {
-                            const v = getLesson(dayIdx, n, className, p.id);
-                            return (
-                              <div key={p.id} className={`cell view split-part ${v ? "filled" : "empty"}`}>
-                                {v ? renderLessonContent(v, false) : <span className="muted">—</span>}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    })() : (() => {
-                      if (editable) {
-                        const common = getLesson(dayIdx, n, className, "");
-                        const split = !common && hasProfileLessons(dayIdx, n, className);
-                        if (split) {
-                          return (
-                            <div className="cell split-summary-cell filled">
-                              <div className={`split-cell split-${Math.min(profiles.length, 4)} compact`}>
-                                {profiles.map((p) => {
-                                  const v = getLesson(dayIdx, n, className, p.id);
-                                  return (
-                                    <div key={p.id} className={`split-part-preview ${v ? "" : "empty"}`}>
-                                      <button type="button" className="split-part-open" onClick={() => openCell(dayIdx, n)} disabled={!className || saving} title={`Редактировать: ${p.name}`}>
-                                        <span className="profile-tag">{p.name}</span>
-                                        <span className="split-subject">{v?.subject || "—"}</span>
-                                      </button>
-                                      {v && (
-                                        <button type="button" className="part-delete" title="Удалить урок профиля" aria-label="Удалить урок профиля" disabled={saving} onClick={(e) => { e.stopPropagation(); clearSlot(dayIdx, n, p.id); }}>×</button>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        }
-                        return (
-                          <div className="cell-wrap">
-                            <button className={`cell ${common ? "filled" : "empty"}`} onClick={() => openCell(dayIdx, n)} disabled={!className || saving}>
-                              {common ? (
-                                <>
-                                  <b>{common.subject || "—"}</b>
-                                  {common.room ? <small>Каб. {common.room}</small> : null}
-                                </>
-                              ) : <span className="muted">+</span>}
-                            </button>
-                            {common && <button type="button" className="cell-delete" title="Удалить урок" aria-label="Удалить урок" disabled={saving} onClick={(e) => { e.stopPropagation(); clearSlot(dayIdx, n); }}>×</button>}
-                          </div>
-                        );
-                      }
-
-                      const own = getLesson(dayIdx, n, className, activeProfileId);
-                      const common = activeProfileId ? getLesson(dayIdx, n, className, "") : undefined;
-                      const v = own || common;
-                      const isCommonFallback = !!activeProfileId && !own && !!common;
-                      return (
-                        <div className={`cell view ${v ? "filled" : "empty"} ${isCommonFallback ? "common-fallback" : ""}`}>
-                          {v ? (
-                            <>
-                              {isCommonFallback && <span className="common-badge">Общий урок</span>}
-                              <b>{v.subject || "—"}</b>
-                              {v.room ? <small>Каб. {v.room}</small> : null}
-                            </>
-                          ) : <span className="muted">—</span>}
-                        </div>
-                      );
-                    })()}
-                  </td>
+                  {renderLessonNo(n)}
+                  <td>{renderCell(dayIdx, n)}</td>
                 </tr>
-              );
-              })}
-                </Fragment>
-              );
+              ));
             })}
           </tbody>
         </table>
