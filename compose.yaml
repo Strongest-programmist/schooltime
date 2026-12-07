@@ -1,7 +1,6 @@
 services:
   schooltime:
     build: .
-    container_name: schooltime
     restart: unless-stopped
     environment:
       NODE_ENV: production
