@@ -5,6 +5,36 @@ import type { ScheduleData } from "@/lib/schedule";
 
 const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"] as const;
 
+const BELL_SCHEDULE = [
+  { n: 1, time: "08:30 – 09:10", breakMin: 10 },
+  { n: 2, time: "09:20 – 10:00", breakMin: 10 },
+  { n: 3, time: "10:10 – 10:50", breakMin: 20 },
+  { n: 4, time: "11:10 – 11:50", breakMin: 20 },
+  { n: 5, time: "12:10 – 12:50", breakMin: 15 },
+  { n: 6, time: "13:05 – 13:45", breakMin: 15, shift2: 1 },
+  { n: 7, time: "14:00 – 14:40", breakMin: 20, shift2: 2 },
+  { n: 8, time: "15:00 – 15:40", breakMin: 10, shift2: 3 },
+  { n: 9, time: "15:50 – 16:30", breakMin: 10, shift2: 4 },
+  { n: 10, time: "16:40 – 17:20", breakMin: 10, shift2: 5 },
+  { n: 11, time: "17:30 – 18:10", breakMin: 10, shift2: 6 },
+  { n: 12, time: "18:20 – 19:00", breakMin: 0, shift2: 7 },
+] as const;
+
+const BELL_BY_LESSON: Record<number, { time: string; breakMin: number; shift2?: number }> = Object.fromEntries(
+  BELL_SCHEDULE.map((b) => [b.n, b])
+);
+
+function getWeekDates(): string[] {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun ... 6=Sat
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+  return Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+  });
+}
+
 type LessonCell = { subjectId: string; teacherId: string; roomId: string; subject: string; teacher: string; room: string; profileId: string };
 const emptyCell: LessonCell = { subjectId: "", teacherId: "", roomId: "", subject: "", teacher: "", room: "", profileId: "" };
 
@@ -236,7 +266,8 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
   const selectedClassName = selected?.split("|")[2] || className;
   const parallel = selectedClassName.match(/^\d+/)?.[0] || grade || "5";
   const subjectOptions = data.subjectsByGrade[parallel] || [];
-  const lessonNumbers = Array.from({ length: data.settings.lessonsPerDay }, (_, i) => i + 1);
+  const lessonNumbers = Array.from({ length: Math.max(data.settings.lessonsPerDay || 12, 12) }, (_, i) => i + 1);
+  const weekDates = useMemo(() => getWeekDates(), []);
   const activeProfileName = activeProfileId ? (profiles.find((p) => p.id === activeProfileId)?.name || "Профиль") : "Общий";
   const showSplitProfiles = !editable && activeProfileId === "" && profiles.length > 0;
 
@@ -317,35 +348,51 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
           <tbody>
             {WEEKDAYS.map((day, dayIdx) => {
               const isCollapsed = collapsed.includes(dayIdx);
+              const dateStr = weekDates[dayIdx] || "";
               if (isCollapsed) {
                 return (
                   <tr key={`${day}-collapsed`} className="collapsed-day-row day-start">
                     <th className="day sticky collapsed">
                       <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Развернуть день">
                         <span className="day-toggle-icon" aria-hidden="true">▶</span>
-                        <span className="day-toggle-text">{day}</span>
+                        <span className="day-toggle-text">{day}{dateStr ? ` · ${dateStr}` : ""}</span>
                       </button>
                     </th>
                     <td colSpan={2} className="collapsed-cell">
                       <button type="button" className="collapsed-open" onClick={() => toggleDay(dayIdx)}>
-                        День свернут — нажмите, чтобы показать
+                        {day}{dateStr ? ` (${dateStr})` : ""} — день свернут, нажмите чтобы показать
                       </button>
                     </td>
                   </tr>
                 );
               }
 
-              return lessonNumbers.map((n) => (
+              return lessonNumbers.map((n) => {
+                const bell = BELL_BY_LESSON[n];
+                return (
                 <tr key={`${day}-${n}`} className={n === 1 ? "day-start" : undefined}>
                   {n === 1 && (
                     <th className="day sticky" rowSpan={lessonNumbers.length}>
                       <button type="button" className="day-toggle" onClick={() => toggleDay(dayIdx)} title="Свернуть день">
                         <span className="day-toggle-icon" aria-hidden="true">▼</span>
-                        <span className="day-toggle-text">{day}</span>
+                        <span className="day-toggle-text">{day}{dateStr ? ` · ${dateStr}` : ""}</span>
                       </button>
                     </th>
                   )}
-                  <th className="lessonNo">{n}</th>
+                  <th className="lessonNo">
+                    <div className="lessonNo-wrap">
+                      <div className="lessonNo-title">
+                        <span>{n}</span>
+                        {bell?.shift2 ? <span className="shift2-tag" title={`${bell.shift2}-й урок 2-й смены`}>/ {bell.shift2} (2 см.)</span> : null}
+                      </div>
+                      {bell ? (
+                        <>
+                          <div className="lessonNo-time">{bell.time}</div>
+                          {bell.breakMin > 0 && <div className="lessonNo-break">перемена {bell.breakMin} мин</div>}
+                        </>
+                      ) : null}
+                    </div>
+                  </th>
                   <td>
                     {showSplitProfiles ? (() => {
                       const common = getLesson(dayIdx, n, className, "");
@@ -432,7 +479,8 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                     })()}
                   </td>
                 </tr>
-              ));
+              );
+              });
             })}
           </tbody>
         </table>

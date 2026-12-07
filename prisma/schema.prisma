@@ -113,7 +113,7 @@ model ScheduleSettings {
   id                    String @id @default(cuid())
   schoolId              String @unique
   lessonDurationMinutes Int    @default(40)
-  lessonsPerDay         Int    @default(8)
+  lessonsPerDay         Int    @default(12)
   startTime             String @default("08:30")
   breaksJson            String @default("[]")
   school                School @relation(fields: [schoolId], references: [id], onDelete: Cascade)

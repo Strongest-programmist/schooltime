@@ -59,7 +59,7 @@ export async function getScheduleData(): Promise<ScheduleData> {
     subjectsByGrade,
     lessons: lessonMap,
     settings: {
-      lessonsPerDay: settings?.lessonsPerDay ?? 8,
+      lessonsPerDay: Math.max(settings?.lessonsPerDay ?? 12, 12),
       lessonDurationMinutes: settings?.lessonDurationMinutes ?? 40,
       startTime: settings?.startTime ?? "08:30",
     },

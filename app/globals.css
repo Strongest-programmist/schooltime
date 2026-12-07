@@ -70,10 +70,15 @@ table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%
 th,td{border-right:1px solid #d9e1ee;border-bottom:1px solid #d9e1ee;padding:6px;text-align:center;min-width:118px;vertical-align:middle}
 thead th{position:sticky;top:0;background:#edf2fa;z-index:5;height:44px;min-width:118px}
 thead th.corner{left:0;z-index:7;min-width:52px;width:52px}
-thead th.lesson-head{left:52px;z-index:7;min-width:56px;width:56px}
+thead th.lesson-head{left:52px;z-index:7;min-width:136px;width:136px}
 .sticky{position:sticky;left:0;z-index:2;background:#f7f9fc}
 .day{background:#eaf0ff;color:#1e40af;min-width:52px;width:52px;padding:4px 0;letter-spacing:1px;font-size:11px;vertical-align:middle;border-right:2px solid #9fb2d9}
-.lessonNo{position:sticky;left:52px;z-index:2;background:#f8fafc;min-width:56px;width:56px;font-weight:700;border-right:2px solid #c9d5e8}
+.lessonNo{position:sticky;left:52px;z-index:2;background:#f8fafc;min-width:136px;width:136px;font-weight:700;border-right:2px solid #c9d5e8;padding:6px 8px}
+.lessonNo-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+.lessonNo-title{font-size:13px;font-weight:800;color:#1e293b;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+.shift2-tag{font-size:10px;font-weight:700;color:#1d4ed8;background:#dbeafe;border-radius:999px;padding:1px 6px}
+.lessonNo-time{font-size:11px;font-weight:700;color:#334155;white-space:nowrap}
+.lessonNo-break{font-size:10px;font-weight:600;color:#64748b;white-space:nowrap}
 .cell{width:100%;min-height:66px;border:1px dashed #cbd5e1;border-radius:8px;background:#fbfdff;cursor:pointer;color:#64748b;padding:7px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font:inherit}
 .cell:hover{border-color:#3b82f6;background:#eff6ff}.cell.filled{border-style:solid;border-color:#dbe5f4;background:#f5f8ff;color:#1e293b}
 .cell.small{font-size:10px;color:#64748b}.cell.view{cursor:default}.cell.view:hover{border-color:#cbd5e1;background:#fbfdff}.cell.view.filled:hover{border-color:#dbe5f4;background:#f5f8ff}

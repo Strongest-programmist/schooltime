@@ -25,7 +25,9 @@ export async function ensureBootstrap() {
   }
   const settings = await prisma.scheduleSettings.findUnique({ where: { schoolId: school.id } });
   if (!settings) {
-    await prisma.scheduleSettings.create({ data: { schoolId: school.id } });
+    await prisma.scheduleSettings.create({ data: { schoolId: school.id, lessonsPerDay: 12 } });
+  } else if (settings.lessonsPerDay < 12) {
+    await prisma.scheduleSettings.update({ where: { schoolId: school.id }, data: { lessonsPerDay: 12 } });
   }
 
   // Seed default classes/subjects if empty (so the schedule grid works out of the box).
