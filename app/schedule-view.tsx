@@ -97,7 +97,9 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
   // Admin panel: no profile selector, one cell per lesson. Public: profile selector works.
   const activeProfileId = editable ? "" : profileId;
   const storageKey = `schooltime:collapsed:${editable ? "admin" : "public"}`;
-  const [collapsed, setCollapsed] = useState<number[]>([]);
+  // By default (until the user chooses otherwise) all weekdays are collapsed in the public view.
+  const defaultCollapsed = editable ? [] : [0, 1, 2, 3, 4];
+  const [collapsed, setCollapsed] = useState<number[]>(defaultCollapsed);
 
   useEffect(() => {
     try {
@@ -105,13 +107,14 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) setCollapsed(parsed.filter((n) => Number.isInteger(n) && n >= 0 && n < 7));
-        else setCollapsed([]);
+        else setCollapsed(defaultCollapsed);
       } else {
-        setCollapsed([]);
+        setCollapsed(defaultCollapsed);
       }
     } catch {
-      setCollapsed([]);
+      setCollapsed(defaultCollapsed);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
 
   const toggleDay = (dayIdx: number) => {
