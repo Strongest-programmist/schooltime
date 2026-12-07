@@ -9,12 +9,10 @@ const GRADES = ["5", "6", "7", "8", "9", "10", "11"];
 export function CatalogManagerClient({ data }: { data: ScheduleData }) {
   const router = useRouter();
   const [classes, setClasses] = useState(data.classes);
-  const [teachers, setTeachers] = useState(data.teachers);
   const [rooms, setRooms] = useState(data.rooms);
   const [subjectsByGrade, setSubjectsByGrade] = useState(data.subjectsByGrade);
   const [grade, setGrade] = useState("5");
   const [subjectName, setSubjectName] = useState("");
-  const [teacherName, setTeacherName] = useState("");
   const [roomName, setRoomName] = useState("");
   const [profileClassId, setProfileClassId] = useState(data.classes[0]?.id || "");
   const [profileName, setProfileName] = useState("");
@@ -57,22 +55,6 @@ export function CatalogManagerClient({ data }: { data: ScheduleData }) {
       setSubjectsByGrade((old) => ({ ...old, [grade]: (old[grade] || []).filter((s) => s.id !== id) }));
       setMsg("Предмет удалён.");
     } catch (e: any) { setErr(e.message); }
-  };
-
-  const addTeacher = async () => {
-    const fullName = teacherName.trim();
-    if (!fullName) return;
-    try {
-      const json = await post({ action: "addTeacher", fullName });
-      setTeachers((old) => [...old.filter(t => t.id !== json.item.id), json.item].sort((a,b)=>a.fullName.localeCompare(b.fullName,"ru")));
-      setTeacherName(""); setMsg("Учитель добавлен.");
-    } catch (e: any) { setErr(e.message); }
-  };
-
-  const removeTeacher = async (id: string) => {
-    if (!confirm("Удалить учителя?")) return;
-    try { await post({ action: "deleteTeacher", id }); setTeachers((old) => old.filter((t) => t.id !== id)); setMsg("Учитель удалён."); }
-    catch (e: any) { setErr(e.message); }
   };
 
   const addRoom = async () => {
@@ -180,25 +162,6 @@ export function CatalogManagerClient({ data }: { data: ScheduleData }) {
       </div>
 
       <div className="catalogGrid">
-        <div className="catalogCard">
-          <h3>Учителя</h3>
-          <div className="stack">
-            <div className="inline-form">
-              <div style={{ flex: 1 }}>
-                <label>ФИО учителя</label>
-                <input placeholder="Например: Иванова И.И." value={teacherName} onChange={(e) => setTeacherName(e.target.value)} />
-              </div>
-              <button className="primary" onClick={addTeacher} disabled={busy}>Добавить</button>
-            </div>
-            <div className="chips">
-              {teachers.map((t) => (
-                <span key={t.id}>{t.fullName} <button aria-label={`Удалить ${t.fullName}`} onClick={() => removeTeacher(t.id)}>×</button></span>
-              ))}
-              {teachers.length === 0 && <span className="muted">Пока нет учителей.</span>}
-            </div>
-          </div>
-        </div>
-
         <div className="catalogCard">
           <h3>Кабинеты</h3>
           <div className="stack">

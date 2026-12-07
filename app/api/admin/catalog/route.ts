@@ -31,24 +31,6 @@ export async function POST(request: Request) {
         await prisma.subject.delete({ where: { id } });
         return NextResponse.json({ ok: true });
       }
-      case "addTeacher": {
-        const fullName = String(body.fullName || "").trim();
-        if (!fullName) return NextResponse.json({ error: "Укажите ФИО учителя" }, { status: 400 });
-        const existing = await prisma.teacher.findFirst({ where: { schoolId: school.id, fullName } });
-        if (existing) {
-          if (!existing.active) await prisma.teacher.update({ where: { id: existing.id }, data: { active: true } });
-          return NextResponse.json({ ok: true, item: { id: existing.id, fullName: existing.fullName } });
-        }
-        const item = await prisma.teacher.create({ data: { schoolId: school.id, fullName, active: true } });
-        return NextResponse.json({ ok: true, item: { id: item.id, fullName: item.fullName } });
-      }
-      case "deleteTeacher": {
-        const id = String(body.id || "");
-        const item = await prisma.teacher.findUnique({ where: { id } });
-        if (!item || item.schoolId !== school.id) return NextResponse.json({ error: "Учитель не найден" }, { status: 404 });
-        await prisma.teacher.delete({ where: { id } });
-        return NextResponse.json({ ok: true });
-      }
       case "addRoom": {
         const name = String(body.name || "").trim();
         if (!name) return NextResponse.json({ error: "Укажите кабинет" }, { status: 400 });

@@ -640,11 +640,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                   <option value="">— Не выбран —</option>
                   {subjectOptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
-                <label>Учитель</label>
-                <select value={draft.teacherId} onChange={(e) => setDraft((d) => ({ ...d, teacherId: e.target.value }))}>
-                  <option value="">— Не выбран —</option>
-                  {data.teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
-                </select>
                 <label>Кабинет</label>
                 <select value={draft.roomId} onChange={(e) => setDraft((d) => ({ ...d, roomId: e.target.value }))}>
                   <option value="">— Не выбран —</option>
@@ -657,7 +652,7 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
               </>
             ) : (
               <>
-                <p className="hint" style={{marginTop:0}}>Урок разделён по профилям. Для каждого профиля можно выбрать свой предмет, учителя и кабинет.</p>
+                <p className="hint" style={{marginTop:0}}>Урок разделён по профилям. Для каждого профиля можно выбрать свой предмет и кабинет.</p>
                 <div className="split-editor">
                   {profiles.map((p) => {
                     const cell = splitDrafts[p.id] || { ...emptyCell, profileId: p.id };
@@ -668,11 +663,6 @@ export function ScheduleView({ data, editable }: { data: ScheduleData; editable:
                         <select value={cell.subjectId} onChange={(e) => setSplitDrafts((old) => ({ ...old, [p.id]: { ...(old[p.id] || { ...emptyCell, profileId: p.id }), subjectId: e.target.value } }))}>
                           <option value="">— Не выбран —</option>
                           {subjectOptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                        </select>
-                        <label>Учитель</label>
-                        <select value={cell.teacherId} onChange={(e) => setSplitDrafts((old) => ({ ...old, [p.id]: { ...(old[p.id] || { ...emptyCell, profileId: p.id }), teacherId: e.target.value } }))}>
-                          <option value="">— Не выбран —</option>
-                          {data.teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
                         </select>
                         <label>Кабинет</label>
                         <select value={cell.roomId} onChange={(e) => setSplitDrafts((old) => ({ ...old, [p.id]: { ...(old[p.id] || { ...emptyCell, profileId: p.id }), roomId: e.target.value } }))}>
